@@ -1,0 +1,31 @@
+[worldserver]
+
+################################################################################
+# mod-tofu-quest-tweaks (wow-tofuworld-quest-tweaks)
+#
+# Script changes to stock quests whose rates or credit rules are hardcoded in C++.
+# Each tweak needs its creature_template.ScriptName set by the custom SQL file that ships with it (see README.md). Defaults reproduce stock behavior.
+################################################################################
+
+#
+#    TofuQuestTweaks.NerubarVictim.Enable
+#        Description: Use the keys below for Nerub'ar Victim (25284, quest 11611 Taken by the Scourge). When 0, the script behaves exactly like stock npc_nerubar_victim.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, stock behavior)
+
+TofuQuestTweaks.NerubarVictim.Enable = 1
+
+#
+#    TofuQuestTweaks.NerubarVictim.PeonChance
+#        Description: Percent chance that a killed Nerub'ar Victim frees a Warsong Peon when the killer (or, with GroupCredit, a group member in range) has quest 11611 in progress. The rest of the time it frees one soldier (stock cap of 3 per player). Stock is 25.
+#        Default:     25
+
+TofuQuestTweaks.NerubarVictim.PeonChance = 25
+
+#
+#    TofuQuestTweaks.NerubarVictim.GroupCredit
+#        Description: A freed peon gives quest credit to every group member within reward range (bots included), not only the killer.
+#        Default:     0 - (Killer only, stock)
+#                     1 - (Group)
+
+TofuQuestTweaks.NerubarVictim.GroupCredit = 0

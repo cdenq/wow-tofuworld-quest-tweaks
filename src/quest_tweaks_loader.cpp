@@ -1,0 +1,7 @@
+// The core calls Add<deploy folder name, with "-" as "_">Scripts(), so the folder in WoW Projects\modules must be named mod-tofu-quest-tweaks.
+void AddSC_tofu_nerubar_victim();
+
+void Addmod_tofu_quest_tweaksScripts()
+{
+    AddSC_tofu_nerubar_victim();
+}
