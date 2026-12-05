@@ -12,4 +12,14 @@ Script `npc_tofu_nerubar_victim` replaces stock `npc_nerubar_victim` on creature
 
 The `ScriptName` switch is a custom SQL file in `wow-tofuworld-internal` (`sql/db_world/tofu_2026_11_30_<nn>_nerubar_victim_script.sql`, with its revert). Apply it only on a worldserver that has this module built in, or the victims have no script.
 
-Written against mod-playerbots/azerothcore-wotlk 32fd347.
+## Forsaken Banner (Howling Fjord, quest 11282 A Lesson in Fear)
+
+Spell script `spell_tofu_forsaken_banner` on spell 43178 Plant Forsaken Banner (item 33563).
+
+- Stock: Ulf the Bloodletter (24016), Oric the Baleful (24161), and Gunnar Thorvardsson (24162) each give credit on the banner hit and their SmartAI then despawns the corpse, which resets the respawn to the full `spawntimesecs` (300 s), so dynamic respawn never applies after a banner.
+- Here: the script does that despawn instead. With `Enable = 1` the NPC respawns after max(ceil(`spawntimesecs` x `Respawn.DynamicRateCreature` / players and bots in the zone), `MinRespawn`) seconds; with the rate at 1, nobody counted, or rate / N >= 1, after the full `spawntimesecs`. Kills without a banner keep stock dynamic respawn.
+- `Enable = 0` (the default) respawns the bannered corpse after the full `spawntimesecs`, as stock.
+
+The `spell_script_names` row and the removal of the three stock SmartAI despawn rows are a block of the quest convenience tweaks file in `wow-tofuworld-internal` (`sql/db_world/tofu_2026_12_03_01_quest_convenience_tweaks.sql`, with its revert block). Apply it only on a worldserver that has this module built in, or bannered corpses stay until they decay.
+
+Nerub'ar Victim written against mod-playerbots/azerothcore-wotlk 32fd347; Forsaken Banner against 03fe795.

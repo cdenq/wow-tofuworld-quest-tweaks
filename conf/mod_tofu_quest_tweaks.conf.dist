@@ -4,7 +4,7 @@
 # mod-tofu-quest-tweaks (wow-tofuworld-quest-tweaks)
 #
 # Script changes to stock quests whose rates or credit rules are hardcoded in C++.
-# Each tweak needs its creature_template.ScriptName set by the custom SQL file that ships with it (see README.md). Defaults reproduce stock behavior.
+# Each tweak needs the custom SQL that ships with it (a creature ScriptName or a spell_script_names row; see README.md). Defaults reproduce stock behavior.
 ################################################################################
 
 #
@@ -29,3 +29,18 @@ TofuQuestTweaks.NerubarVictim.PeonChance = 25
 #                     1 - (Group)
 
 TofuQuestTweaks.NerubarVictim.GroupCredit = 0
+
+#
+#    TofuQuestTweaks.ForsakenBanner.Enable
+#        Description: Quest 11282 A Lesson in Fear: after the Forsaken Banner (spell 43178) is planted on Ulf the Bloodletter, Oric the Baleful, or Gunnar Thorvardsson, respawn the NPC on the core's dynamic respawn rule (spawntimesecs x Respawn.DynamicRateCreature / players and bots in the zone) instead of its full spawntimesecs. When 0, the bannered corpse respawns after the full spawntimesecs, as stock.
+#        Default:     0 - (Disabled, stock behavior)
+#                     1 - (Enabled)
+
+TofuQuestTweaks.ForsakenBanner.Enable = 0
+
+#
+#    TofuQuestTweaks.ForsakenBanner.MinRespawn
+#        Description: Shortest respawn in seconds after a banner when Enable is 1 (used in place of Respawn.DynamicMinimumCreature). Values below 1 count as 1.
+#        Default:     1
+
+TofuQuestTweaks.ForsakenBanner.MinRespawn = 1
