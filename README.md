@@ -10,7 +10,7 @@ Script `npc_tofu_nerubar_victim` replaces stock `npc_nerubar_victim` on creature
 - Here: when the killer, or with `GroupCredit` any group member in reward range, has 11611 in progress, `PeonChance` percent frees a peon and the rest frees a soldier. With `GroupCredit`, every group member in range who has the quest gets the peon credit. Nobody on the quest: stock roll.
 - `PeonChance = 25` and `GroupCredit = 0` (the defaults) reproduce stock exactly; `Enable = 0` forces stock.
 
-The `ScriptName` switch is a custom SQL file in `wow-tofuworld-internal` (`sql/db_world/tofu_2026_11_30_<nn>_nerubar_victim_script.sql`, with its revert). Apply it only on a worldserver that has this module built in, or the victims have no script.
+The `ScriptName` switch is block 5 of the quest convenience tweaks file in `wow-tofuworld-internal` (`sql/db_world/tofu_2026_12_03_01_quest_convenience_tweaks.sql`, with its revert block). Apply it only on a worldserver that has this module built in, or the victims have no script.
 
 ## Forsaken Banner (Howling Fjord, quest 11282 A Lesson in Fear)
 
