@@ -9,8 +9,9 @@
  *   "Give me a bomber for the Valley of Lost Hope."  a Valley quest           long-route summon spell
  *   "Give me a bomber for both."                     one quest of each kind   long-route summon spell
  * npc_tofu_infra_green_bomber (all four bombers) is the stock bomber script, plus, with TofuQuestTweaks.Bomber.Enable = 1:
- *   - the raised routes (waypoints paths 900000 to 900003, written by the internal repo's custom SQL; each point at least 70 yd above the ground troops near it and at the height of the flying ambushers near it);
- *   - flight speed rate 1.2 x SpeedMultiplier, and 1.2 x TransitSpeedMultiplier on the Valley bomber's legs from the pad to the Valley of Lost Hope and back (the long route's points 1 to 36 and 82 to its end);
+ *   - the raised routes (waypoints paths 900000 to 900005, written by the internal repo's custom SQL; each point at least 70 yd above the ground troops near it and at the height of the flying ambushers near it): Bombardment flies 900000 (Horde) or 900002 (Alliance), both flies the long route 900001 or 900003, and the Valley of Lost Hope flies 900004 or 900005 (a straight leg to the Valley, the long route's Valley loop, a straight leg back);
+ *   - flight speed rate 1.2 x SpeedMultiplier, and 1.2 x TransitSpeedMultiplier on the Valley route's straight legs (points 1 to 13 and 49 to its end). MovePath sends the whole route as one spline (EscortMovementGenerator), which reports no waypoints, so the bomber tracks which point it has passed from its position every 200 ms and changes speed when it enters or leaves the loop; the escort mover then relaunches the rest of the path at the new speed;
+ *   - its health shown on the three station seats (their maximum and current health set to the bomber's every 200 ms), so a rider's vehicle frame shows how much damage the bomber can still take, with the shield, fire, and regeneration in it; damage that lands on a station is moved to the bomber;
  *   - with TofuQuestTweaks.Bomber.Parachute = 1, Parachute (45472) on a rider who leaves the bomber, other than by switching stations: the exit button, the bomber dying, or the bomber despawning. The aura waits until the player falls, then gives the slow fall (spell_gen_parachute).
  * With Enable = 0 the bombers fly the stock paths at the stock speed with no parachute, and Valley and both summon the stock long-route bomber.
  *
@@ -28,14 +29,19 @@
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "ScriptedGossip.h"
+#include "SmartScriptMgr.h"
 #include "TemporarySummon.h"
+#include "UnitScript.h"
 #include "Vehicle.h"
 #include "WorldScript.h"
 
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <set>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -59,8 +65,15 @@ namespace
     constexpr uint32 PathAllianceLong = 900003;
 
     // On the long route the Valley of Lost Hope runs from point 36 to point 82; the Valley bomber flies the legs before and after it at transit speed.
-    constexpr uint32 ValleyFirstNode = 36;
-    constexpr uint32 ValleyLastNode = 82;
+    constexpr uint32 PathHordeValley = 900004;
+    constexpr uint32 PathAllianceValley = 900005;
+
+    // The Valley loop on paths 900004 and 900005 (the long route's points 43 to 79); the straight legs before and after it fly at the transit speed.
+    constexpr uint32 ValleyLoopFirstNode = 13;
+    constexpr uint32 ValleyLoopLastNode = 49;
+
+    // Station seats 0 to 2 (bomb, turret, engineering), Alliance and Horde.
+    constexpr uint32 StationEntries[] = { 31408, 31407, 31409, 31856, 31840, 32152 };
 
     constexpr uint32 QuestFringeScienceBenefits = 13373;
     constexpr uint32 QuestAmpedForRevolt = 13374;
@@ -92,7 +105,10 @@ namespace
         EVENT_START_FLIGHT = 2,
         EVENT_CHECK_PATH_REGEN_HEALTH_BURN_DAMAGE = 3,
         EVENT_SYNCHRONIZE_SHIELDS = 4,
+        EVENT_TRACK = 5,
     };
+
+    constexpr float PassedNodeDistance = 5.0f;
 
     enum class Route : uint8
     {
@@ -160,6 +176,11 @@ namespace
         return entry == BomberAllianceShort || entry == BomberHordeShort;
     }
 
+    bool IsStation(uint32 entry)
+    {
+        return std::find(std::begin(StationEntries), std::end(StationEntries), entry) != std::end(StationEntries);
+    }
+
     bool HasQuestActive(Player* player, uint32 questId)
     {
         QuestStatus const status = player->GetQuestStatus(questId);
@@ -213,6 +234,8 @@ struct npc_tofu_infra_green_bomber : public NullCreatureAI
         bool const alliance = IsAllianceBomber(me->GetEntry());
         if (_route == Route::Bombardment)
             return alliance ? PathAllianceBombardment : PathHordeBombardment;
+        if (_route == Route::Valley)
+            return alliance ? PathAllianceValley : PathHordeValley;
         return alliance ? PathAllianceLong : PathHordeLong;
     }
 
@@ -222,17 +245,66 @@ struct npc_tofu_infra_green_bomber : public NullCreatureAI
         if (!_tofu)
             return StockFlightSpeedRate;
 
-        if (_route == Route::Valley && (_lastNode < ValleyFirstNode || _lastNode >= ValleyLastNode))
+        if (_route == Route::Valley && (_lastNode < ValleyLoopFirstNode || _lastNode >= ValleyLoopLastNode))
             return StockFlightSpeedRate * bomberSettings.transitSpeedMultiplier;
 
         return StockFlightSpeedRate * bomberSettings.speedMultiplier;
     }
 
-    void WaypointReached(uint32 nodeId, uint32 /*pathId*/) override
+    bool IsTofu() const { return _tofu; }
+
+    // Damage that landed on one of this bomber's stations (TofuQuestTweaksBomberStationDamage), dealt to the bomber at the next track tick.
+    void AddRedirectedDamage(uint32 damage) { _redirectedDamage += damage; }
+
+    // Advances _lastNode (the point id last passed) from the bomber's position: a point counts as passed within PassedNodeDistance, or once the bomber is past the line through the point that bisects the turn there.
+    void TrackProgress()
     {
-        _lastNode = nodeId;
-        if (_flying)
+        uint32 const before = _lastNode;
+        while (_nextIndex < _nodes.size())
+        {
+            Position const& node = _nodes[_nextIndex];
+            bool passed = me->GetExactDist(&node) < PassedNodeDistance;
+            if (!passed && _nextIndex + 1 < _nodes.size())
+            {
+                Position const& prev = _nodes[_nextIndex - 1];
+                Position const& next = _nodes[_nextIndex + 1];
+                float inX = node.GetPositionX() - prev.GetPositionX(), inY = node.GetPositionY() - prev.GetPositionY();
+                float outX = next.GetPositionX() - node.GetPositionX(), outY = next.GetPositionY() - node.GetPositionY();
+                float const inLen = std::hypot(inX, inY), outLen = std::hypot(outX, outY);
+                if (inLen > 0.0f && outLen > 0.0f)
+                {
+                    float const dirX = inX / inLen + outX / outLen, dirY = inY / inLen + outY / outLen;
+                    passed = (me->GetPositionX() - node.GetPositionX()) * dirX + (me->GetPositionY() - node.GetPositionY()) * dirY > 0.0f;
+                }
+            }
+
+            if (!passed)
+                break;
+
+            ++_nextIndex;
+            _lastNode = _nextIndex; // point ids start at 1, so the point at index i has id i + 1
+        }
+
+        if (_lastNode != before && _flying)
             me->SetSpeed(MOVE_FLIGHT, LegSpeedRate());
+    }
+
+    // The station seats show the bomber's health on the rider's vehicle frame.
+    void SyncStationHealth()
+    {
+        if (!me->IsAlive() || !me->GetHealth())
+            return;
+
+        if (Vehicle* kit = me->GetVehicleKit())
+            for (uint8 seat = SeatBomber; seat <= SeatEngineering; ++seat)
+                if (Unit* station = kit->GetPassenger(seat))
+                    if (station->IsAlive())
+                    {
+                        if (station->GetMaxHealth() != me->GetMaxHealth())
+                            station->SetMaxHealth(me->GetMaxHealth());
+                        if (station->GetHealth() != me->GetHealth())
+                            station->SetHealth(me->GetHealth());
+                    }
     }
 
     void DamageTaken(Unit* who, uint32& /*damage*/, DamageEffectType /*damagetype*/, SpellSchoolMask /*damageSchoolMask*/) override
@@ -341,6 +413,15 @@ struct npc_tofu_infra_green_bomber : public NullCreatureAI
                 break;
             case EVENT_START_FLIGHT:
                 me->GetMotionMaster()->MovePath(PathId(), FORCED_MOVEMENT_NONE, PathSource::SMART_WAYPOINT_MGR);
+                if (_tofu)
+                {
+                    if (WaypointPath const* path = sSmartWaypointMgr->GetPath(PathId()))
+                        for (WaypointNode const& node : path->Nodes)
+                            _nodes.emplace_back(node.X, node.Y, node.Z);
+                    _nextIndex = 1; // the spline starts at the bomber's position in place of point 1
+                    _lastNode = 1;
+                    _events.ScheduleEvent(EVENT_TRACK, 200ms);
+                }
                 _events.ScheduleEvent(EVENT_CHECK_PATH_REGEN_HEALTH_BURN_DAMAGE, 1min);
                 _events.ScheduleEvent(EVENT_SYNCHRONIZE_SHIELDS, 5s);
                 break;
@@ -397,6 +478,17 @@ struct npc_tofu_infra_green_bomber : public NullCreatureAI
                 }
                 _events.ScheduleEvent(EVENT_SYNCHRONIZE_SHIELDS, 1s);
                 break;
+            case EVENT_TRACK:
+                if (_redirectedDamage)
+                {
+                    Unit::DealDamage(me, me, std::exchange(_redirectedDamage, 0u), nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_NORMAL);
+                    if (!me->IsAlive())
+                        return;
+                }
+                TrackProgress();
+                SyncStationHealth();
+                _events.ScheduleEvent(EVENT_TRACK, 200ms);
+                break;
             default:
                 break;
         }
@@ -407,6 +499,9 @@ private:
     std::set<ObjectGuid> _riders;
     Route _route = Route::Both;
     uint32 _lastNode = 0;
+    std::vector<Position> _nodes;
+    std::size_t _nextIndex = 1;
+    uint32 _redirectedDamage = 0;
     bool _tofu = false;
     bool _parachute = false;
     bool _flying = false;
@@ -512,9 +607,34 @@ public:
     }
 };
 
+// Damage that lands on a station seat of a bomber with this script goes to the bomber, whose health the stations show.
+class TofuQuestTweaksBomberStationDamage : public UnitScript
+{
+public:
+    TofuQuestTweaksBomberStationDamage() : UnitScript("TofuQuestTweaksBomberStationDamage", true, { UNITHOOK_ON_DAMAGE }) { }
+
+    void OnDamage(Unit* /*attacker*/, Unit* victim, uint32& damage) override
+    {
+        if (!damage || !bomberSettings.enable || !victim || !victim->IsCreature() || !IsStation(victim->GetEntry()))
+            return;
+
+        Unit* base = victim->GetVehicleBase();
+        if (!base || !base->IsCreature() || !base->IsAIEnabled)
+            return;
+
+        auto* bomberAI = dynamic_cast<npc_tofu_infra_green_bomber*>(base->ToCreature()->AI());
+        if (!bomberAI || !bomberAI->IsTofu())
+            return;
+
+        bomberAI->AddRedirectedDamage(damage);
+        damage = 0;
+    }
+};
+
 void AddSC_tofu_infra_green_bomber()
 {
     RegisterCreatureAI(npc_tofu_infra_green_bomber);
     new npc_tofu_infra_green_bomber_gossip();
     new TofuQuestTweaksBomberWorldScript();
+    new TofuQuestTweaksBomberStationDamage();
 }
