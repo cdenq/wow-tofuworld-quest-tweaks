@@ -22,4 +22,14 @@ Spell script `spell_tofu_forsaken_banner` on spell 43178 Plant Forsaken Banner (
 
 The `spell_script_names` row and the removal of the three stock SmartAI despawn rows are a block of the quest convenience tweaks file in `wow-tofuworld-internal` (`sql/db_world/tofu_2026_12_03_01_quest_convenience_tweaks.sql`, with its revert block). Apply it only on a worldserver that has this module built in, or bannered corpses stay until they decay.
 
-Nerub'ar Victim written against mod-playerbots/azerothcore-wotlk 32fd347; Forsaken Banner against 03fe795.
+## Infra-green Bombers (Icecrown: Horde 13373, 13374, 13376, 13406; Alliance 13380, 13381, 13382, 13404)
+
+Gossip script `npc_tofu_infra_green_bomber_gossip` on Rizzy Ratchwiggle (31839) and Karen No (31648), and bomber script `npc_tofu_infra_green_bomber` on the four bombers (31406, 31838 short route; 32512, 32513 long route), replacing stock `npc_infra_green_bomber_generic`.
+
+- Menu: up to three options, each only for a player with a quest it serves: "Give me a bomber for the Bombardment." (a Bombardment quest; short-route bomber), "Give me a bomber for the Valley of Lost Hope." (a Valley quest; long-route bomber), "Give me a bomber for both." (one of each; long-route bomber).
+- With `TofuQuestTweaks.Bomber.Enable = 1`: the bombers fly the raised routes (`waypoints` paths 900000 to 900003 from the internal repo's custom SQL), at 1.2 x `SpeedMultiplier`; the Valley bomber flies from the pad to the Valley and back (long-route points 1 to 36 and 82 to the end) at 1.2 x `TransitSpeedMultiplier`. With `Parachute = 1`, a rider who leaves the bomber (exit button, the bomber dying or despawning; not switching stations) gets Parachute (45472).
+- `Enable = 0` (the default): stock paths, stock speed (rate 1.2), no parachute; Valley and both summon the stock long-route bomber.
+
+The `ScriptName` switches and the paths are block 22 of the quest convenience tweaks file in `wow-tofuworld-internal` (with its revert block). Apply it only on a worldserver that has this module built in, or the NPCs offer no bomber and the bombers fly without a script.
+
+Nerub'ar Victim written against mod-playerbots/azerothcore-wotlk 32fd347; Forsaken Banner against 03fe795; Infra-green Bombers against 020e207.

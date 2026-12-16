@@ -44,3 +44,33 @@ TofuQuestTweaks.ForsakenBanner.Enable = 0
 #        Default:     1
 
 TofuQuestTweaks.ForsakenBanner.MinRespawn = 1
+
+#
+#    TofuQuestTweaks.Bomber.Enable
+#        Description: Icecrown Infra-green Bombers (Rizzy Ratchwiggle 31839, Karen No 31648; quests 13373, 13374, 13376, 13406, 13380, 13381, 13382, 13404). When 1, the bombers fly the raised routes (waypoints paths 900000 to 900003 from the custom SQL), use the speed keys below, and give the parachute when Parachute is 1. When 0, they fly the stock paths at the stock speed with no parachute. The three-option menu (Bombardment, Valley of Lost Hope, both) needs the custom SQL that points Rizzy and Karen No at this module, whatever this key says.
+#        Default:     0 - (Disabled, stock routes and speed)
+#                     1 - (Enabled)
+
+TofuQuestTweaks.Bomber.Enable = 0
+
+#
+#    TofuQuestTweaks.Bomber.SpeedMultiplier
+#        Description: Multiplier on the stock bomber flight speed (rate 1.2, about 8.4 yards per second) on every route, bombing sections included. Clamped to 0.1 to 10.
+#        Default:     1.0
+
+TofuQuestTweaks.Bomber.SpeedMultiplier = 1.0
+
+#
+#    TofuQuestTweaks.Bomber.TransitSpeedMultiplier
+#        Description: Multiplier on the stock bomber flight speed for the Valley of Lost Hope bomber's legs from the pad to the Valley and back (the long route's points 1 to 36 and 82 to its end). The Valley section itself uses SpeedMultiplier. Clamped to 0.1 to 10.
+#        Default:     1.0
+
+TofuQuestTweaks.Bomber.TransitSpeedMultiplier = 1.0
+
+#
+#    TofuQuestTweaks.Bomber.Parachute
+#        Description: When Enable is also 1, a player who leaves a bomber (exit button, the bomber dying or despawning; not switching stations) gets Parachute (45472), which gives a slow fall once he starts falling.
+#        Default:     0 - (Disabled)
+#                     1 - (Enabled)
+
+TofuQuestTweaks.Bomber.Parachute = 0
