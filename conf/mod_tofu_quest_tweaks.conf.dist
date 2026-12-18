@@ -62,7 +62,7 @@ TofuQuestTweaks.Bomber.SpeedMultiplier = 1.0
 
 #
 #    TofuQuestTweaks.Bomber.TransitSpeedMultiplier
-#        Description: Multiplier on the stock bomber flight speed for the Valley of Lost Hope bomber's legs from the pad to the Valley and back (the long route's points 1 to 36 and 82 to its end). The Valley section itself uses SpeedMultiplier. Clamped to 0.1 to 10.
+#        Description: Multiplier on the stock bomber flight speed for the Valley of Lost Hope bomber's legs from the pad to the Valley and back (points 1 to 13 and 49 to its end of the Valley paths 900004 and 900005). The Valley section itself uses SpeedMultiplier. Clamped to 0.1 to 10.
 #        Default:     1.0
 
 TofuQuestTweaks.Bomber.TransitSpeedMultiplier = 1.0
@@ -74,3 +74,10 @@ TofuQuestTweaks.Bomber.TransitSpeedMultiplier = 1.0
 #                     1 - (Enabled)
 
 TofuQuestTweaks.Bomber.Parachute = 0
+
+#
+#    TofuQuestTweaks.Bomber.RegenMultiplier
+#        Description: When Enable is also 1, multiplier on the bomber's self-heal while none of its banners burns (stock 2,000 health every 4 s, so 1.5 gives 3,000). Fight Fire puts banners out as stock; fire damage (3,000 every 4 s per burning banner) is unchanged. Clamped to 0 to 10.
+#        Default:     1.0
+
+TofuQuestTweaks.Bomber.RegenMultiplier = 1.0

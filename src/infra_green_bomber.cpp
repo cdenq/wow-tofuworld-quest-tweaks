@@ -12,6 +12,7 @@
  *   - the raised routes (waypoints paths 900000 to 900005, written by the internal repo's custom SQL; each point at least 70 yd above the ground troops near it and at the height of the flying ambushers near it): Bombardment flies 900000 (Horde) or 900002 (Alliance), both flies the long route 900001 or 900003, and the Valley of Lost Hope flies 900004 or 900005 (a straight leg to the Valley, the long route's Valley loop, a straight leg back);
  *   - flight speed rate 1.2 x SpeedMultiplier, and 1.2 x TransitSpeedMultiplier on the Valley route's straight legs (points 1 to 13 and 49 to its end). MovePath sends the whole route as one spline (EscortMovementGenerator), which reports no waypoints, so the bomber tracks which point it has passed from its position every 200 ms and changes speed when it enters or leaves the loop; the escort mover then relaunches the rest of the path at the new speed;
  *   - its health shown on the three station seats (their maximum and current health set to the bomber's every 200 ms), so a rider's vehicle frame shows how much damage the bomber can still take, with the shield, fire, and regeneration in it; damage that lands on a station is moved to the bomber;
+ *   - its self-heal when no banner burns (stock 2,000 every 4 s) times TofuQuestTweaks.Bomber.RegenMultiplier; fire damage (3,000 every 4 s per burning banner) unchanged;
  *   - with TofuQuestTweaks.Bomber.Parachute = 1, Parachute (45472) on a rider who leaves the bomber, other than by switching stations: the exit button, the bomber dying, or the bomber despawning. The aura waits until the player falls, then gives the slow fall (spell_gen_parachute).
  * With Enable = 0 the bombers fly the stock paths at the stock speed with no parachute, and Valley and both summon the stock long-route bomber.
  *
@@ -130,6 +131,7 @@ namespace
         float speedMultiplier = 1.0f;
         float transitSpeedMultiplier = 1.0f;
         bool parachute = false;
+        float regenMultiplier = 1.0f;
     };
 
     BomberSettings bomberSettings;
@@ -141,6 +143,7 @@ namespace
         s.speedMultiplier = std::clamp(sConfigMgr->GetOption<float>("TofuQuestTweaks.Bomber.SpeedMultiplier", 1.0f), 0.1f, 10.0f);
         s.transitSpeedMultiplier = std::clamp(sConfigMgr->GetOption<float>("TofuQuestTweaks.Bomber.TransitSpeedMultiplier", 1.0f), 0.1f, 10.0f);
         s.parachute = sConfigMgr->GetOption<bool>("TofuQuestTweaks.Bomber.Parachute", false);
+        s.regenMultiplier = std::clamp(sConfigMgr->GetOption<float>("TofuQuestTweaks.Bomber.RegenMultiplier", 1.0f), 0.0f, 10.0f);
         bomberSettings = s;
     }
 
@@ -443,8 +446,8 @@ struct npc_tofu_infra_green_bomber : public NullCreatureAI
 
                 if (fireCount)
                     Unit::DealDamage(me, me, 3000 * fireCount, nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_FIRE);
-                else
-                    me->ModifyHealth(2000);
+                else // Heal: stock 2,000 every 4 s, times RegenMultiplier on a Tofu bomber
+                    me->ModifyHealth(IsTofu() ? int32(std::lround(2000.0f * bomberSettings.regenMultiplier)) : 2000);
 
                 _events.ScheduleEvent(EVENT_CHECK_PATH_REGEN_HEALTH_BURN_DAMAGE, 4s);
                 break;
