@@ -89,3 +89,11 @@ TofuQuestTweaks.Bomber.RegenMultiplier = 1.0
 #                     1 - (Enabled)
 
 TofuQuestTweaks.GuardianPetBar.Enable = 0
+
+#
+#    TofuQuestTweaks.ReliefForTheFallen.GroupCredit
+#        Description: Quest 12937 Relief for the Fallen (The Storm Peaks): a Fallen Earthen Defender healed with the Telluric Poultice gives the credit to the healer and to every party or raid member within group reward distance of the defender who has the quest, bots included. Raid members get it only while worldserver.conf Quests.IgnoreRaid = 1, the core's rule for non-raid quests in a raid. Aid of the Earthen still goes to the healer alone. Needs the internal repo's custom SQL that binds spell 59557 to spell_tofu_relief_for_the_fallen.
+#        Default:     0 - (Disabled, stock: the healer alone gets the credit)
+#                     1 - (Enabled)
+
+TofuQuestTweaks.ReliefForTheFallen.GroupCredit = 0

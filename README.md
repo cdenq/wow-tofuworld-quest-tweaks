@@ -41,3 +41,13 @@ Scripts `TofuQuestTweaksGuardianPetBarCreature` (creature enters the world) and 
 - `Enable = 0` (the default): stock behavior. No SQL ships with it.
 
 Nerub'ar Victim written against mod-playerbots/azerothcore-wotlk 32fd347; Forsaken Banner against 03fe795; Infra-green Bombers and the guardian pet bar against 020e207.
+
+## Relief for the Fallen (The Storm Peaks, quest 12937)
+
+Aura script `spell_tofu_relief_for_the_fallen` on spell 59557 Telluric Poultice Periodic Heal (item Telluric Poultice, spell 55797), replacing stock `spell_q12937_relief_for_the_fallen`.
+
+- Stock: when the heal on a Fallen Earthen Defender (30035) ends, the healer alone gets the credit; the defender stands, talks, and despawns after 5 s, and the healer gets Aid of the Earthen (55809) 5 s later.
+- Here, with `TofuQuestTweaks.ReliefForTheFallen.GroupCredit = 1`: the healer and every party or raid member within group reward distance of the defender who has the quest get the credit, bots included. Raid members get it only while worldserver.conf `Quests.IgnoreRaid = 1` (the core's rule for non-raid quests in a raid). Everything else is stock.
+- `GroupCredit = 0` (the default): the healer alone, as stock.
+
+The `spell_script_names` switch is a block of the quest convenience tweaks file in `wow-tofuworld-internal` (with its revert block). Apply it only on a worldserver that has this module built in, or the heal gives no credit at all.
