@@ -32,4 +32,12 @@ Gossip script `npc_tofu_infra_green_bomber_gossip` on Rizzy Ratchwiggle (31839) 
 
 The `ScriptName` switches and the paths are block 22 of the quest convenience tweaks file in `wow-tofuworld-internal` (with its revert block). Apply it only on a worldserver that has this module built in, or the NPCs offer no bomber and the bombers fly without a script.
 
-Nerub'ar Victim written against mod-playerbots/azerothcore-wotlk 32fd347; Forsaken Banner against 03fe795; Infra-green Bombers against 020e207.
+## Pet bar for player-controlled guardians (for example That's Abominable!, Icecrown)
+
+Scripts `TofuQuestTweaksGuardianPetBarCreature` (creature enters the world) and `TofuQuestTweaksGuardianPetBarServer` (client packets) in `src/guardian_pet_bar.cpp`.
+
+- Stock: a quest summon that is a controllable guardian but not a real pet (SummonProperties category pet; for example the Reanimated Abomination 31692 from the Abomination Reanimation Kit, spell 59565) gets its pet bar sent before the client knows the creature, so no bar shows, and the client's pet bar request after a UI reload (`CMSG_REQUEST_PET_INFO`) gets no answer, so the bar stays empty.
+- Here, with `TofuQuestTweaks.GuardianPetBar.Enable = 1`: 1 second after such a guardian enters the world, while it is still the owner's active minion and the owner has no charm and no real pet, the bar is sent again (`Player::CharmSpellInitialize`); the reload request gets the same answer. Real pets, charms, possessed units, and vehicles are untouched.
+- `Enable = 0` (the default): stock behavior. No SQL ships with it.
+
+Nerub'ar Victim written against mod-playerbots/azerothcore-wotlk 32fd347; Forsaken Banner against 03fe795; Infra-green Bombers and the guardian pet bar against 020e207.

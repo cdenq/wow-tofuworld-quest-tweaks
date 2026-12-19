@@ -81,3 +81,11 @@ TofuQuestTweaks.Bomber.Parachute = 0
 #        Default:     1.0
 
 TofuQuestTweaks.Bomber.RegenMultiplier = 1.0
+
+#
+#    TofuQuestTweaks.GuardianPetBar.Enable
+#        Description: Pet bar for player-controlled guardians that are not real pets (quest summons such as the Reanimated Abomination from the Abomination Reanimation Kit, That's Abominable!): send the bar again 1 second after the summon, when the client knows the creature, and answer the client's pet bar request after a UI reload. When 0, stock: the bar does not show and comes back empty after /reload.
+#        Default:     0 - (Disabled, stock behavior)
+#                     1 - (Enabled)
+
+TofuQuestTweaks.GuardianPetBar.Enable = 0
